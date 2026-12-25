@@ -1,0 +1,33 @@
+{
+  "name": "quantpulse-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "React + TypeScript client for the QuantPulse research API.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:static": "playwright test --config playwright.static.config.ts"
+  },
+  "dependencies": {
+    "plotly.js": "^4.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-plotly.js": "^4.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/react-plotly.js": "^2.6.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "overrides": {
+    "maplibre-gl": "^6.9.0"
+  }
+}

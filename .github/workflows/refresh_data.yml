@@ -1,0 +1,156 @@
+name: Data Refresh
+
+on:
+  # Automatic scheduled execution is paused; data retrieval runs on demand via
+  # manual dispatch (best run after the 16:00 ET US market close, once closing
+  # prices and end-of-day options chains have been published).
+  workflow_dispatch:
+    inputs:
+      force_weekly:
+        description: >-
+          Run the weekly steps (fundamentals, analyst consensus, 13F, forecasts,
+          backtest, news, sentiment) even when today is not the week's first
+          trading day.
+        type: boolean
+        default: false
+      ignore_market_calendar:
+        description: >-
+          Run even when the exchange is closed. Normally a closed day is a
+          deliberate no-op; enable this when catching up on a weekend or holiday.
+        type: boolean
+        default: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    # Write permission is required to upload the refreshed database to the
+    # `demo-data` release below.
+    permissions:
+      contents: write
+    env:
+      # Row-count baseline of the database fetched before this run, and a byte
+      # copy kept as the one-deep rollback asset. Literal paths are used rather
+      # than `${{ runner.temp }}` because step-level contexts are invalid in a
+      # job-level `env` block.
+      DEMO_DB_BASELINE: /tmp/demo-db-baseline.json
+      DEMO_DB_PREVIOUS: /tmp/quantpulse_demo.previous.db
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # Start from the published release database so incremental updates append
+      # to the full stored history rather than creating an empty database during
+      # `alembic upgrade head`.
+      - name: Fetch the demo database
+        run: |
+          ./scripts/fetch_demo_db.sh
+          uv run python scripts/demo_db_guard.py capture "$DEMO_DB_BASELINE"
+          cp quantpulse_demo.db "$DEMO_DB_PREVIOUS"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # Cache the Hugging Face model weights (facebook/bart-large-mnli and
+      # ProsusAI/finbert, ~2 GB) across runs.
+      - name: Cache model weights
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+          restore-keys: hf-${{ runner.os }}-
+
+      - name: Apply migrations
+        run: uv run alembic upgrade head
+        env:
+          DATABASE_URL: "sqlite:///./quantpulse_demo.db"
+
+      - name: Run refresh
+        run: >-
+          uv run python scripts/refresh_data.py
+          ${{ inputs.force_weekly && '--force-weekly' || '' }}
+          ${{ inputs.ignore_market_calendar && '--ignore-market-calendar' || '' }}
+        env:
+          DATABASE_URL: "sqlite:///./quantpulse_demo.db"
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          SEC_EDGAR_USER_AGENT: ${{ secrets.SEC_EDGAR_USER_AGENT }}
+          # Optional Discord webhook destination (Section 10). Blank when unset,
+          # in which case alerting logs one line and sends nothing.
+          ALERT_DISCORD_WEBHOOK_URL: ${{ secrets.ALERT_DISCORD_WEBHOOK_URL }}
+          # Optional Alpaca paper-trading credentials for the forward test
+          # (Sections 10, 32). The paper host is a constant in
+          # `src/quantpulse/execution/alpaca.py` so no environment variable can
+          # redirect orders to a live account.
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+
+      # Publish the updated database to the rolling `demo-data` release asset.
+      # Keeping the SQLite file on a release tag rather than in git avoids
+      # repository bloat while allowing `./run.sh`, the Pages build, and the
+      # hosted Streamlit app to download it once on demand.
+      - name: Publish the refreshed database
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! -f quantpulse_demo.db ]]; then
+            echo "::error::no database to publish"
+            exit 1
+          fi
+          if ! sqlite3 quantpulse_demo.db 'pragma integrity_check' | grep -qx ok; then
+            echo "::error::refreshed database fails its own integrity check; not publishing"
+            exit 1
+          fi
+          # Verify append-only row-count invariants against the pre-run baseline
+          # before overwriting the release asset.
+          uv run python scripts/demo_db_guard.py check "$DEMO_DB_BASELINE" quantpulse_demo.db
+          echo "publishing $(du -h quantpulse_demo.db | cut -f1), newest scoring date $(
+            sqlite3 quantpulse_demo.db 'select max(date) from composite_scores'
+          )"
+          gh release upload demo-data "$DEMO_DB_PREVIOUS" --clobber
+          gh release upload demo-data quantpulse_demo.db --clobber
+
+  # Republish the static GitHub Pages demo against the newly uploaded database.
+  publish:
+    needs: refresh
+    if: always()
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      actions: read
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: main
+      failure_notice: caller
+
+  notify:
+    needs: [refresh, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Say which job failed, and where
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALERT_DISCORD_WEBHOOK_URL: ${{ secrets.ALERT_DISCORD_WEBHOOK_URL }}
+        run: |
+          gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs > "$RUNNER_TEMP/jobs.json"
+          uv run python scripts/pipeline_alert.py failure \
+            --workflow "$GITHUB_WORKFLOW" --run-url "$RUN_URL" --jobs-json "$RUNNER_TEMP/jobs.json"

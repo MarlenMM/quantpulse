@@ -1,0 +1,47 @@
+# Section 18: "Enable Dependabot (free on public repos) for dependency
+# vulnerability alerts." Three ecosystems, matching the project's three
+# separately-pinned dependency sets (Section 29's "dependency pinning"):
+# the Python backend (uv.lock), the React frontend (package-lock.json), and
+# the GitHub Actions themselves (pinned by tag in ci.yml/refresh_data.yml).
+version: 2
+updates:
+  # `requirements.txt` is excluded on purpose. It is *generated* from `uv.lock`
+  # by `scripts/sync_requirements.py`, and exists only because Streamlit
+  # Community Cloud installs from it. Left visible to Dependabot it produced one
+  # PR per package bumping a pin there and nowhere else -- which
+  # `tests/unit/test_deploy_requirements.py` correctly fails, since a pin that
+  # disagrees with the lockfile is exactly the drift it guards. The fix belongs
+  # upstream: bump `uv.lock`, which the entry below still covers, and
+  # regenerate. Every dependency here is a transitive of one declared in
+  # `pyproject.toml`, so nothing goes unwatched.
+  - package-ecosystem: "pip"
+    directory: "/"
+    exclude-paths:
+      - "requirements.txt"
+      - "app/requirements.txt"
+    schedule:
+      interval: "weekly"
+
+  # Grouped dependency policy: `react`, `react-dom` and their `@types` packages
+  # must move in lockstep (React 19.3 requires exact version parity between
+  # `react` and `react-dom` to mount), while every other minor or patch bump
+  # arrives as a single weekly pull request. Majors outside React stay separate
+  # because major bundler and charting upgrades have historically required
+  # runtime verification. React's group is listed first because a dependency
+  # joins the first matching group. CI runs the static-site browser suite on any
+  # pull request that modifies `frontend/package.json` or `package-lock.json`.
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      frontend:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
