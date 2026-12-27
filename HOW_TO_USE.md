@@ -57,7 +57,7 @@ browser-local Portfolio page. The full app has all seven.
 | **Dashboard** | The market at a glance | See top-ranked names, whether the market is risk-on or risk-off, which sectors money moved into over the trailing month, and which ratings changed between the last two snapshots |
 | **Screener** | The ranked list of all 503 companies | Sort and filter the whole S&P 500 by score, rating or sector; search by name; switch investor profile (below); compare up to four names side by side; download it as a spreadsheet |
 | **Stock Detail** | One company, in depth | Price chart, the category scores behind its rating, detected chart patterns, forecasts a week and a month ahead, each with its own track record, volatility/Sharpe/Sortino/beta, and a simulated range of future prices |
-| **Backtest / Track Record** | Did the ranking actually work? | The historical result of following the **momentum** half of the ranking, with confidence intervals and a benchmark to compare against. The page names its own signal and says plainly why it is not yet the full Buy/Sell rating — five of the seven scoring categories have only weeks of stored history, and ranking a 2023 rebalance by 2026 fundamentals would be look-ahead bias |
+| **Backtest / Track Record** | Did the ranking actually work? | The historical result of following the **momentum** half of the ranking, with confidence intervals and a benchmark to compare against. The page names its own signal and says plainly why it is not yet the full Buy/Sell rating — five of the seven scoring categories have only months of stored history, and ranking a 2023 rebalance by 2026 fundamentals would be look-ahead bias |
 | **Portfolio Manager** | Your own holdings | Enter what you own, see risk, correlation, sector concentration, add/trim/hold/sell suggestions, and three target allocations with a concrete trade list. On the public link: the browser-local subset described above |
 | **Settings** *(full app only)* | What's switched on | Which data sources are configured, when each last ran, and an on-demand refresh runner for local instances |
 | **Glossary** | Every term explained | 74 definitions in plain English; searchable by concept, not just by name |
@@ -112,8 +112,9 @@ grade them, and a forecast that can never be checked isn't published. If a model
 is ever short of graded windows at a published horizon, its rows sit behind a
 separate "ungraded" disclosure.
 
-**Backtest numbers carry confidence intervals.** Sharpe 1.40 with a 90% interval
-of [0.69, 2.35] is not the same claim as "Sharpe 1.40". If an interval crosses
+**Backtest numbers carry confidence intervals.** The run of 21 December 2026 gave
+a Sharpe of 0.79 with a 90% interval of [0.16, 1.68], which is not the same claim
+as "Sharpe 0.79". If an interval crosses
 zero, the result is not distinguishable from luck. The momentum strategy has so
 far **trailed simply holding the whole universe equal-weight** — and the page
 shows that rather than hiding it.

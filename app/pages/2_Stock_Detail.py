@@ -811,7 +811,7 @@ def render_on_demand(symbol: str, catalogue: pd.DataFrame) -> None:
     st.info(
         f"**Computed just now, not part of the ranking.** {symbol} is one of "
         f"{len(catalogue):,} listed symbols the app knows about but does not score "
-        "nightly, so this was fetched and analysed on the spot. It is not in the "
+        "on each refresh, so this was fetched and analysed on the spot. It is not in the "
         "Screener and has no track record here."
     )
 
@@ -828,7 +828,7 @@ def render_on_demand(symbol: str, catalogue: pd.DataFrame) -> None:
         "—" if result.percentile_vs_ranked is None else f"{result.percentile_vs_ranked:.0f}%",
         help="Where this score would sit among the ranked universe. A placement, not a "
         "rank: this was scored from a few seconds of fetching, they were scored by a "
-        "full nightly pipeline.",
+        "full refresh pipeline.",
     )
     header[3].metric(
         "Coverage", confidence_label(result.data_confidence), help=tip("Data coverage")
@@ -1015,6 +1015,8 @@ def main() -> None:
         # Built from the model the user actually selected, so the chat box below
         # is grounded in the same forecasts the table and fan chart are showing.
         last_close = None if bars.empty else float(bars["close"].iloc[-1])
+        generated = pd.Timestamp(forecast_rows["generated_date"].max()).date()
+        st.caption(f"Made on **{generated}**, with the prices stored at the time.")
         forecast_context = forecast_narrative(symbol, forecast_rows, model, last_close)
         st.plotly_chart(
             charts.forecast_fan_chart(bars, forecast_rows, model_name=model), width="stretch"

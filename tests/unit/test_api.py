@@ -231,10 +231,14 @@ class TestHealth:
     def test_a_quarterly_source_carries_its_period_sentence(self, tmp_path) -> None:
         """The sentence is composed server-side so both front ends print the
         same words, as `edge_note` and `coverage_note` are."""
-        from quantpulse.analysis.freshness import THIRTEEN_F_CHECK, describe_thirteen_f
+        from quantpulse.analysis.freshness import (
+            THIRTEEN_F_CHECK,
+            describe_thirteen_f,
+            quarter_name,
+        )
         from quantpulse.storage.models import InstitutionalOwnership
 
-        quarter = date(2026, 3, 31)
+        quarter = TODAY - timedelta(days=90)
         checked = TODAY - timedelta(days=3)
 
         def _seed_13f(session: Session) -> None:
@@ -253,7 +257,9 @@ class TestHealth:
         assert notes == {
             "institutional_ownership": {"label": expected.label, "behind": expected.behind}
         }
-        assert expected.label.startswith("Q1 2026 filings — the newest SEC publishes")
+        assert expected.label.startswith(
+            f"{quarter_name(quarter)} filings — the newest SEC publishes"
+        )
 
     def test_no_quarterly_source_means_no_notes(self, client: TestClient) -> None:
         assert client.get("/api/health").json()["freshness_notes"] == {}

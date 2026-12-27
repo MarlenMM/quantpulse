@@ -265,6 +265,7 @@ export default function StockDetail({ symbol }: { symbol: string }) {
   // comes from the server so this page and the Streamlit one cannot disagree
   // about which forecasts have evidence behind them.
   const graded = forecasts.filter((f) => f.is_graded);
+  const madeOn = forecasts.map((f) => f.generated_date).sort().at(-1);
   const ungraded = forecasts.filter((f) => !f.is_graded);
 
   // A category with no data is omitted from the radar rather than plotted at
@@ -452,6 +453,11 @@ export default function StockDetail({ symbol }: { symbol: string }) {
                 ))}
               </select>
             </label>
+            {madeOn && (
+              <p className="muted small">
+                Made on <strong>{madeOn}</strong>, with the prices stored at the time.
+              </p>
+            )}
             <ForecastTable rows={graded} />
             {ungraded.length > 0 && <UngradedForecasts rows={ungraded} />}
             <p className="muted small">

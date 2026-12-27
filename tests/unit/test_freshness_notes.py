@@ -5,12 +5,10 @@ measured in days. That age was correct -- it is the newest quarter SEC had
 published -- and it read as six months of neglect. The row now names the period
 ("Q1 2026 filings") and says whether that is the newest SEC publishes.
 
-That claim is only true if something asked SEC. SEC usually publishes a 13F
-window 2-9 days after it closes, but the June-August 2026 window was still
-missing 32 days after its close, so no calendar rule can decide it. The weekly
-13F step records when it last asked and what the newest published quarter was;
-the sentence is composed from that record, server-side, and both front ends
-print it verbatim.
+That claim is only true if something asked SEC, so the weekly 13F step records
+when it last asked and what the newest published quarter was; the sentence is
+composed from that record, server-side, and both front ends print it verbatim.
+When a newer quarter is well overdue, the note says none was found instead.
 """
 
 from collections.abc import Iterator
@@ -66,6 +64,16 @@ class TestDescribeThirteenF:
         )
         assert note == freshness.FreshnessNote(
             label="Q1 2026 filings — SEC not checked since 15 Sep", behind=True
+        )
+
+    def test_an_overdue_quarter_is_not_called_the_newest(self) -> None:
+        """A check that finds nothing is not proof that nothing was published: in
+        December 2026 two newer quarters existed at an address it did not ask."""
+        note = freshness.describe_thirteen_f(
+            Q1, checked_on=date(2026, 12, 21), checked_period=Q1, today=date(2026, 12, 24)
+        )
+        assert note == freshness.FreshnessNote(
+            label="Q1 2026 filings — no newer file found at SEC (checked 21 Dec)", behind=True
         )
 
     def test_never_checked_makes_no_claim(self) -> None:

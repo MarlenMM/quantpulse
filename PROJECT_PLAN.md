@@ -88,7 +88,7 @@ flowchart TB
         FRED["FRED (Federal Reserve macro data)"]
         EDGAR["SEC EDGAR (10-K/10-Q, Form 4, 13F)"]
         GDELT["GDELT (global news & tone)"]
-        SOC["Reddit"]
+        LIST["Nasdaq Trader (symbol directory)"]
         NEWS["Financial news RSS"]
         WIKI["Wikipedia (S&P 500 constituents)"]
     end
@@ -124,7 +124,7 @@ flowchart TB
         UI["Streamlit full app + FastAPI / React SPA"]
     end
 
-    YF & FH & FRED & EDGAR & GDELT & SOC & NEWS & WIKI --> FETCH
+    YF & FH & FRED & EDGAR & GDELT & LIST & NEWS & WIKI --> FETCH
     SCHED --> FETCH
     FETCH --> DB
     FETCH --> CACHE
@@ -211,12 +211,11 @@ All integrated sources operate at $0 cost:
 | Source | Data provided | Access & limits | Auth | Role in QuantPulse |
 |---|---|---|---|---|
 | **yfinance** (Yahoo Finance) | Daily OHLCV history, splits, dividends, fundamental ratios, analyst targets, options chains | Unofficial public endpoints; self-throttled and disk-cached | None | Primary price, dividend, fundamental, analyst, and options source |
-| **Finnhub** | Company profiles, headlines, recommendation trends, basic financials, short-interest metrics | ~60 requests/min on free tier | Free API key (optional) | Supplementary fundamentals, analyst consensus, headlines, short interest |
+| **Finnhub** | Basic-financials fields, read for short interest | ~60 requests/min on free tier | Free API key (optional) | Short-interest readings (Section 24) |
 | **SEC EDGAR** (Submissions, XBRL Company Facts, Form 4) | 10-K/10-Q filings, GAAP/FFO facts, Form 4 insider transactions | Fair-access rate limit (≤10 req/s) with descriptive `User-Agent` | Contact string (`SEC_EDGAR_USER_AGENT`) | Filing excerpts, REIT FFO inputs, insider-cluster scoring |
 | **SEC EDGAR 13F bulk data sets** | Quarterly institutional equity holdings | Quarterly bulk ZIP archive | Contact string | Institutional ownership breadth and quarter-over-quarter accumulation (Section 24) |
 | **`pandas_market_calendars`** | NYSE trading sessions, holidays, early closes | Offline Python library | None | Exchange-aware scheduling and staleness calculations |
 | **FRED** (Federal Reserve Economic Data) | Fed funds rate, CPI, unemployment, GDP, 10Y & 2Y Treasury yields | ~120 requests/min | Free API key (optional) | Macro series and 10Y−2Y yield-curve spread (Section 28) |
-| **Reddit (via PRAW)** | Ticker mentions and discussion volume from finance subreddits | ~100 requests/min per registered app | Free app credentials (optional) | Supplementary Tier-1 retail sentiment |
 | **Financial News RSS** (Yahoo Finance, Google News) | Company- and theme-queried headlines | Keyless public feeds | None | Tier-1 company news and Tier-2 fallback coverage |
 | **GDELT Project** (DOC 2.0 API) | Global news articles and macro tone timelines | Free public API; rate-limited on shared IPs | None | Tier-2 thematic/sector news and Tier-3 macro news tone |
 | **Wikipedia S&P 500 table + Nasdaq Trader symbol directory** | Current S&P 500 constituents/GICS sectors and full US-listed ticker directory | Public web/FTP tables | None | Active ranked universe (~503 equities) plus ~13,000 searchable catalogue symbols |
@@ -264,7 +263,7 @@ Evaluate valuation, profitability, growth, cash-flow, leverage, and dividend met
 
 ### 7.3 News & Event Intelligence Module (Three Tiers)
 
-1. **Tier 1 — Company-specific news & social:** RSS headlines, Finnhub company news, and optional Reddit mentions matched to individual tickers.
+1. **Tier 1 — Company-specific news:** RSS headlines matched to individual tickers.
 2. **Tier 2 — Industry & thematic news:** GDELT and Google News RSS queries mapped across 11 GICS sector baskets and 6 cross-sector thematic baskets (`thematic_mapping.py`).
 3. **Tier 3 — Macro & market-wide tone:** Broad economic and monetary-policy tone timelines feeding the Market Regime Index (`market_regime.py`).
 
@@ -306,7 +305,7 @@ Aggregate Wall Street rating distributions (Strong Buy through Strong Sell), imp
   3. **Gradient-boosted decision trees** (`HistGradientBoostingRegressor`) over trailing technical, momentum, and volatility features, predicting forward *returns* with chronological validation holdouts.
   4. **Monte Carlo simulation** (10,000 Geometric Brownian Motion paths calibrated to historical drift and volatility, rendered as a 5th/50th/95th percentile fan chart).
 - **Paired out-of-sample grading:** Evaluate ARIMA and GBR directional hit rates against the naive baseline on the *identical* evaluation windows, reporting paired bootstrap 90% confidence intervals on the model's edge (`paired_edge_ci`) and each forecast's percentile within the stock's own historical move distribution.
-- **Walk-forward strategy backtesting (`backtest.py`):** Monthly-rebalanced, point-in-time-universe backtest charging assumed transaction costs (10 bps per unit turnover) and reporting Sharpe ratio, CAGR, max drawdown, and moving-block bootstrap 90% confidence intervals alongside S&P 500 and equal-weight universe benchmarks.
+- **Walk-forward strategy backtesting (`backtest.py`):** Monthly-rebalanced, point-in-time-universe backtest charging assumed transaction costs (10 bps per unit turnover) and reporting Sharpe ratio, CAGR, max drawdown, and moving-block bootstrap 90% confidence intervals alongside an equal-weight universe benchmark.
 
 ### 7.7 Risk & Portfolio Analytics Module
 
@@ -528,7 +527,7 @@ Completed across 13 sequential phases:
 ## 19. Legal, Ethical & Compliance Notes
 
 - **Persistent disclaimer across docs and UIs:** *"Educational/research tool. Not financial advice. Not a registered investment advisor. Past backtested performance does not guarantee future results."*
-- **Provider Terms of Service compliance:** Self-throttled request rates, descriptive SEC EDGAR `User-Agent`, aggregated social sentiment scores rather than redistributed raw user posts, and synthetic price series for committed repository screenshots (`docs/screenshots/README.md`).
+- **Provider Terms of Service compliance:** Self-throttled request rates, descriptive SEC EDGAR `User-Agent`, aggregated sentiment scores, and synthetic price series for committed repository screenshots (`docs/screenshots/README.md`).
 - **Zero live-money execution paths** anywhere in the repository.
 
 ---
@@ -543,7 +542,7 @@ Completed across 13 sequential phases:
 
 ## 21. Risk & Effort Rating Per Component
 
-Components where a subtle statistical or temporal defect silently corrupts output rather than raising an exception receive **High** or **Extra** risk ratings and correspondingly stricter test and invariant coverage:
+Components where a subtle statistical or temporal defect silently corrupts output rather than raising an exception receive **High** or **Very high** risk ratings and correspondingly stricter test and invariant coverage:
 
 | Component | Rating | Rationale |
 |---|---|---|
@@ -559,9 +558,9 @@ Components where a subtle statistical or temporal defect silently corrupts outpu
 | FinBERT sentiment scoring & recency-weighted aggregation | Medium–High | Batch inference budgeting and exponential decay math |
 | Smart Money signals (Form 4, 13F, options chain, short interest) | Medium | Quarterly publication lags and multi-insider clustering |
 | Investor Profile presets (`investor_profiles.py`) | Low–Medium | Category weight presets plus income/low-volatility rescoring |
-| **Composite scoring & renormalization (`scoring.py`)** | **Extra** | Core ranking logic; missing-data handling and attribution accuracy are critical |
+| **Composite scoring & renormalization (`scoring.py`)** | **Very high** | Core ranking logic; missing-data handling and attribution accuracy are critical |
 | **Forecasting models (`forecasting.py`)** | **High** | Stationarity, chronological validation holdouts, and horizon gradability |
-| **Walk-forward backtesting engine (`backtest.py`)** | **Extra** | Highest risk of look-ahead bias, survivorship distortion, or cost omission |
+| **Walk-forward backtesting engine (`backtest.py`)** | **Very high** | Highest risk of look-ahead bias, survivorship distortion, or cost omission |
 | **Cold-start backfill & point-in-time membership (`seed_initial_data.py`)** | **Medium–High** | Determines historical universe integrity for every backtest |
 | Monte Carlo simulation | Medium | Closed-form GBM calibration and quantile extraction |
 | **Moving-block bootstrap confidence intervals** | **Medium–High** | Preserving serial return dependence during resampling |

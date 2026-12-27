@@ -90,13 +90,31 @@ def test_prior_quarter_window_chains_correctly() -> None:
     assert prior == (date(2025, 12, 1), date(2026, 2, 28))
 
 
-def test_bulk_zip_url_matches_real_observed_pattern() -> None:
-    window = (date(2026, 3, 1), date(2026, 5, 31))
-    url = edgar_13f_client._bulk_zip_url(window)
-    assert url == (
-        "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/"
-        "01mar2026-31may2026_form13f.zip"
-    )
+@pytest.mark.parametrize(
+    ("window", "expected"),
+    [
+        (
+            (date(2026, 3, 1), date(2026, 5, 31)),
+            "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/"
+            "01mar2026-31may2026_form13f.zip",
+        ),
+        (
+            (date(2026, 6, 1), date(2026, 8, 31)),
+            "https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/"
+            "01jun2026-31aug2026_form13f.zip",
+        ),
+        (
+            (date(2026, 9, 1), date(2026, 11, 30)),
+            "https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/"
+            "01sep2026-30nov2026_form13f.zip",
+        ),
+    ],
+)
+def test_bulk_zip_url_matches_real_observed_pattern(
+    window: tuple[date, date], expected: str
+) -> None:
+    """Addresses that answered 200 on 2026-12-27, one per folder SEC has used."""
+    assert edgar_13f_client._bulk_zip_url(window) == expected
 
 
 # --- _normalize_issuer_name -----------------------------------------------------

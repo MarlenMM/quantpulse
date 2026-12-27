@@ -108,9 +108,6 @@ class Settings(BaseSettings):
     # Section 5: free-tier data source credentials.
     finnhub_api_key: str | None = None
     fred_api_key: str | None = None
-    reddit_client_id: str | None = None
-    reddit_client_secret: str | None = None
-    reddit_user_agent: str | None = None
 
     # SEC requires a descriptive User-Agent (name + contact email) on every
     # EDGAR request, or it will throttle/reject the request.
@@ -124,9 +121,7 @@ class Settings(BaseSettings):
     # public interval-format dataset (ticker,start_date,end_date); override
     # with a local path via historical_constituents_path, or blank the URL to
     # force the documented-limitation fallback to today's constituents only.
-    historical_constituents_url: str = (
-        "https://raw.githubusercontent.com/fja05680/sp500/master/sp500_ticker_start_end.csv"
-    )
+    historical_constituents_url: str = "https://raw.githubusercontent.com/fja05680/sp500/master/S%26P%20500%20Ticker%20Intervals.csv"
     historical_constituents_path: str | None = None
 
     # Section 6.2: how far back the one-time cold-start backfill pulls prices.

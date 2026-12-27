@@ -232,7 +232,6 @@ def render_configuration() -> None:
     secrets = {
         "FINNHUB_API_KEY": settings.finnhub_api_key,
         "FRED_API_KEY": settings.fred_api_key,
-        "REDDIT_CLIENT_ID": settings.reddit_client_id,
         "GEMINI_API_KEY": settings.gemini_api_key,
         "GROQ_API_KEY": settings.groq_api_key,
     }
@@ -348,8 +347,10 @@ def render_methodology() -> None:
           well against peers right now," not "cheap" or "safe."
         - **Data-completeness score** — shown next to every stock, because a
           thinly-covered small-cap should not look as trustworthy as a mega-cap.
-        - **Backtests are survivorship- and cost-aware**, run at a realistic rebalance
-          cadence, and reported with bootstrap confidence intervals.
+        - **Backtests charge trading costs**, run at a realistic rebalance cadence, and
+          are reported with bootstrap confidence intervals. The published snapshot
+          leans toward survivors: most companies that left the S&P 500 before
+          August 2026 are missing from it.
         - **Point-in-time storage** — scores are append-only and never rewritten, so
           "what did the algorithm say on June 3rd" always returns what it actually said.
 

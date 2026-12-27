@@ -480,7 +480,7 @@ export default function Screener() {
                   Stored
                   <Tip
                     label="the stored score"
-                    text="What the nightly job scored this stock at, under the profile's own weights. The Score column beside it is your slider settings applied to the same stored sub-scores — this column is what you are comparing against."
+                    text="What the last refresh scored this stock at, under the profile's own weights. The Score column beside it is your slider settings applied to the same stored sub-scores — this column is what you are comparing against."
                   />
                 </th>
               ) : null}

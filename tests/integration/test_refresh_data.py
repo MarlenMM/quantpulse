@@ -330,6 +330,7 @@ def test_fetch_ticker_data_only_fetches_prices_on_non_weekly_days() -> None:
         ) as mock_price,
         patch("refresh_data.yfinance_client.fetch_fundamentals") as mock_fundamentals,
         patch("refresh_data.yfinance_client.fetch_analyst_consensus") as mock_analyst,
+        patch("refresh_data.options_client.fetch_options_signals", return_value=None),
     ):
         result = refresh_data.fetch_ticker_data("AAPL", last_price_date=None, is_weekly=False)
 
@@ -342,7 +343,10 @@ def test_fetch_ticker_data_only_fetches_prices_on_non_weekly_days() -> None:
 
 def test_fetch_ticker_data_filters_to_new_rows_only() -> None:
     df = _price_df("AAPL", rows=5)  # 2026-07-13 .. 2026-07-17
-    with patch("refresh_data.yfinance_client.fetch_price_history", return_value=df):
+    with (
+        patch("refresh_data.yfinance_client.fetch_price_history", return_value=df),
+        patch("refresh_data.options_client.fetch_options_signals", return_value=None),
+    ):
         result = refresh_data.fetch_ticker_data(
             "AAPL", last_price_date=date(2026, 7, 15), is_weekly=False
         )
@@ -352,8 +356,9 @@ def test_fetch_ticker_data_filters_to_new_rows_only() -> None:
 
 
 def test_fetch_ticker_data_records_errors_without_raising() -> None:
-    with patch(
-        "refresh_data.yfinance_client.fetch_price_history", side_effect=RuntimeError("boom")
+    with (
+        patch("refresh_data.yfinance_client.fetch_price_history", side_effect=RuntimeError("boom")),
+        patch("refresh_data.options_client.fetch_options_signals", return_value=None),
     ):
         result = refresh_data.fetch_ticker_data("AAPL", last_price_date=None, is_weekly=False)
 
@@ -369,8 +374,8 @@ def _pinned_clock() -> type[datetime]:
     module's `datetime` into a MagicMock: `_coerce_date`'s `isinstance(value,
     datetime)` then raised "isinstance() arg 2 must be a type", and every weekly
     run through these harnesses closed with `failed step(s): backtest` -- a
-    failure of the test's making that also shadowed the closing-line guard (backlog
-    item B). A subclass is still a type, so `isinstance` keeps working.
+    failure of the test's making that also shadowed the closing-line guard.
+    A subclass is still a type, so `isinstance` keeps working.
     """
 
     class _Pinned(datetime):
@@ -4015,7 +4020,7 @@ class TestMacroToneRetriesThenCarriesForward:
         assert waits == list(refresh_data._MACRO_TONE_RETRY_WAITS)
 
     def test_a_stalled_timeline_is_dated_by_its_last_point(self, session: Session) -> None:
-        """Item F: the stored tone for 2026-10-02 and 2026-10-05 was the same value,
+        """The stored tone for 2026-10-02 and 2026-10-05 was the same value,
         -0.8164 -- GDELT's timeline had not moved, and the run stamped a 2 Oct
         reading as read on 5 Oct. The reading is dated by the timeline's last
         point, so the sentence says so and the three-session limit applies."""

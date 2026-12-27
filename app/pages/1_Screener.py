@@ -268,7 +268,7 @@ def main() -> None:
             st.warning(
                 f"The **{humanize(profile_name)}** profile re-scores two categories rather "
                 "than just re-weighting them, and no ranking has been stored for it yet — "
-                "the next nightly run will write one. Showing the balanced sub-scores under "
+                "the next refresh will write one. Showing the balanced sub-scores under "
                 f"{humanize(profile_name)}'s weights until then, which is not the same thing."
             )
         else:
@@ -292,7 +292,7 @@ def main() -> None:
             st.warning(
                 "These rows were scored before raw category values were stored, so an "
                 "absolute rating cannot be derived from them. Showing the relative "
-                "ranking — the next nightly run will populate them."
+                "ranking — the next refresh will populate them."
             )
             scored = rescore_relative(
                 rows, weights, profile_name, regime_score=latest_regime_score()
@@ -374,7 +374,7 @@ def main() -> None:
                 ),
             ),
             "Stored": st.column_config.NumberColumn(
-                "Stored", help="The composite score as computed and stored by the nightly job."
+                "Stored", help="The composite score as computed and stored by the last refresh."
             ),
             "Coverage": st.column_config.TextColumn("Coverage", help=tip("Data coverage")),
         },

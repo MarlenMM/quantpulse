@@ -148,10 +148,10 @@ def render_what_was_ranked(latest: pd.Series) -> None:
 
     st.info(
         f"**What was ranked: {label}** — `scoring.score_momentum`, the same function "
-        "the nightly composite calls, over survivorship-aware point-in-time prices.\n\n"
+        "the composite score calls, over the prices available at each rebalance.\n\n"
         "**This is not the full Buy/Sell rating**, and it cannot honestly be yet. Five "
         "of the seven categories — fundamental, analyst, sentiment, industry/macro and "
-        "smart money — have only weeks of stored history, so ranking a 2023 rebalance "
+        "smart money — have only months of stored history, so ranking a 2023 rebalance "
         "by them would mean using 2026 data to pick 2023 stocks. Technical is left out "
         "for a narrower reason: it reads OHLC, and only the closing price is "
         "split-adjusted, so over a multi-year window a stock split would read to every "
@@ -188,7 +188,7 @@ def main() -> None:
     if runs.empty:
         st.info(
             "No backtest has been stored yet. `scripts/refresh_data.py` runs the "
-            "survivorship- and cost-aware strategy backtest on its weekly cadence."
+            "cost-aware strategy backtest on its weekly cadence."
         )
         st.markdown(
             """
@@ -279,10 +279,12 @@ def main() -> None:
     render_position_sizing(latest)
 
     st.warning(
-        "**Read this honestly.** These are backtested, hypothetical results on a "
-        "survivorship-aware universe with assumed costs — not realized returns, and not "
-        "a prediction. A confidence interval that straddles zero means the result has "
-        "not been distinguished from luck."
+        "**Read this honestly.** These are backtested, hypothetical results with assumed "
+        "costs — not realized returns, and not a prediction. The published snapshot leans "
+        "toward survivors: most companies that left the S&P 500 before August 2026 are "
+        "missing from it, which flatters the result by an unknown amount. "
+        "A confidence interval that straddles zero means the result has not been "
+        "distinguished from luck."
     )
 
     st.divider()

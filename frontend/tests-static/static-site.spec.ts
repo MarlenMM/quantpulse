@@ -642,8 +642,8 @@ test("compare mode puts two names' sub-scores side by side", async ({ page }) =>
   await rows.nth(1).getByRole("checkbox", { name: `Compare ${secondSymbol}` }).check();
 
   const compare = page.locator("table").last();
-  await expect(compare.getByRole("columnheader", { name: firstSymbol })).toBeVisible();
-  await expect(compare.getByRole("columnheader", { name: secondSymbol })).toBeVisible();
+  await expect(compare.getByRole("columnheader", { name: firstSymbol, exact: true })).toBeVisible();
+  await expect(compare.getByRole("columnheader", { name: secondSymbol, exact: true })).toBeVisible();
   // Every category is a row, plus composite, rating and coverage.
   await expect(compare.getByRole("rowheader", { name: "Fundamental" })).toBeVisible();
   await expect(compare.getByRole("rowheader", { name: "Composite" })).toBeVisible();

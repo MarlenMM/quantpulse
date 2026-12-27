@@ -100,13 +100,13 @@ function WhatWasRanked({ run }: { run: BacktestRun }) {
     <div className="callout">
       <p>
         <strong>What was ranked: {label}</strong> — <code>scoring.score_momentum</code>, the
-        same function the nightly composite calls, over survivorship-aware point-in-time
-        prices.
+        same function the composite score calls, over the prices available at each
+        rebalance.
       </p>
       <p>
         <strong>This is not the full Buy/Sell rating</strong>, and it cannot honestly be
         yet. Five of the seven categories — fundamental, analyst, sentiment, industry/macro
-        and smart money — have only weeks of stored history, so ranking a 2023 rebalance by
+        and smart money — have only months of stored history, so ranking a 2023 rebalance by
         them would mean using 2026 data to pick 2023 stocks. Technical is left out for a
         narrower reason: it reads OHLC, and only the closing price is split-adjusted, so
         over a multi-year window a stock split would read to every indicator as a crash.
@@ -237,7 +237,7 @@ export default function TrackRecord() {
       <>
         <h1>Backtest / Track Record</h1>
         <p className="standfirst">
-          No backtest has been stored yet. The refresh job runs the survivorship- and
+          No backtest has been stored yet. The refresh job runs the
           cost-aware strategy backtest on its weekly cadence, and this page fills in from
           the run it stores.
         </p>
@@ -251,8 +251,8 @@ export default function TrackRecord() {
     <>
       <h1>Backtest / Track Record</h1>
       <p className="standfirst">
-        What the ranking would have returned had it been traded, on a survivorship-aware
-        universe with transaction costs assumed. Every figure carries the bootstrap interval
+        What the ranking would have returned had it been traded, with transaction costs
+        assumed. Every figure carries the bootstrap interval
         around it, because a Sharpe with an interval spanning zero has not been distinguished
         from luck — and that is a different claim from the number alone.
       </p>
@@ -306,9 +306,11 @@ export default function TrackRecord() {
       </section>
 
       <div className="callout callout-warn">
-        <strong>Read this honestly.</strong> These are backtested, hypothetical results on a
-        survivorship-aware universe with assumed costs — not realized returns, and not a
-        prediction. Nothing here was traded. Transaction cost assumed:{" "}
+        <strong>Read this honestly.</strong> These are backtested, hypothetical results
+        with assumed costs — not realized returns, and not a prediction. Nothing here was
+        traded. The published snapshot leans toward survivors: most companies that left the
+        S&amp;P 500 before August 2026 are missing from it, which flatters the result by an
+        unknown amount. Transaction cost assumed:{" "}
         {formatPercent(latest.assumed_txn_cost, 2)} per unit of turnover.
       </div>
 

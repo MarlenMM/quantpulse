@@ -26,7 +26,7 @@ data is labelled rather than hidden.
 |---|---|
 | Automated tests | **2,100+** (unit, integration, and property-based via Hypothesis), plus two Playwright suites: one against a stubbed API, one against the real pre-rendered site |
 | Core engine code | **21,000+** lines (`src/quantpulse/`) — ingestion, analysis, storage, API |
-| Free data sources integrated | **8** feed each refresh — Yahoo Finance, Finnhub, FRED, SEC EDGAR (filings + 13F), GDELT, Reddit, financial news RSS, Wikipedia — plus a 9th (a historical S&P 500 constituents dataset) used only for the one-time cold-start backfill |
+| Free data sources integrated | **8** — six need no key (Yahoo Finance, SEC EDGAR filings + 13F, GDELT, financial news RSS, Wikipedia, the Nasdaq Trader symbol directory) and two take a free key that the public demo does not set (FRED for macro rates, Finnhub for short interest) — plus a historical S&P 500 constituents dataset used only for the one-time cold-start backfill |
 | Database | **26 tables**, **19 Alembic migrations**, every one reversible (`alembic downgrade` round-trips clean) |
 | Composite scoring | **7 categories** (fundamentals, technicals, analyst consensus, news sentiment, momentum, industry/macro, smart money) × **6 investor-profile presets** — four differ by category weights alone, and two (income, conservative) genuinely re-score a category, so each refresh stores their rankings separately |
 | Chart pattern families detected | **4** — head-and-shoulders, double top/bottom, triangles/wedges/channels, cup-and-handle — detected across the whole universe on every refresh and shown per stock with a confidence score |
@@ -50,18 +50,21 @@ data is labelled rather than hidden.
 
 ![Backtest / Track Record page: Sharpe and CAGR with 90% bootstrap confidence intervals and benchmark comparison](docs/screenshots/backtest.png)
 
+*Synthetic data, as above. On the published snapshot the strategy trailed its
+equal-weight benchmark: 10.5% a year against 19.6% in the run of 21 December 2026.*
+
 ## Architecture
 
 ```mermaid
 flowchart TB
     subgraph SRC["Free External Data Sources"]
         YF["Yahoo Finance (yfinance)"]
-        FH["Finnhub free tier"]
-        FRED["FRED (Fed macro data)"]
+        FH["Finnhub (optional key)"]
+        FRED["FRED (Fed macro data, optional key)"]
         EDGAR["SEC EDGAR (10-K/10-Q, Form 4, 13F)"]
         GDELT["GDELT (global news)"]
         RSS["Financial news RSS"]
-        REDDIT["Reddit"]
+        NASDAQ["Nasdaq Trader (symbol directory)"]
         WIKI["Wikipedia (S&P 500 list)"]
     end
 
@@ -127,9 +130,10 @@ than it is:
 
 - **No look-ahead.** Every feature is trailing-only, forecasts predict forward
   *returns* rather than price levels, and the backtest is walk-forward.
-- **Point-in-time universe.** `index_membership_history` records who was in the
-  S&P 500 on each date, so a company that later went bankrupt is in the 2019
-  rebalance and realises its loss.
+- **Point-in-time universe.** `index_membership_history` stores when each company
+  joined and left the S&P 500, so after a full backfill a company that later went
+  bankrupt is in the 2019 rebalance and realises its loss. The published demo
+  holds only part of that history; see the limitation below.
 - **Uncertainty, not point estimates.** Sharpe and CAGR come with moving-block
   bootstrap confidence intervals, and a track record too short to annualise is
   shown as a total return over a stated window.
@@ -145,7 +149,7 @@ than it is:
 
 ### Known limitation: survivorship coverage of delisted companies
 
-The backtest is built to be survivorship-bias-free: `index_membership_history`
+The backtest is designed to limit survivorship bias: `index_membership_history`
 records point-in-time index membership, so a company that was in the S&P 500 in
 2019 and later went bankrupt is *in* the 2019 rebalance and realises its loss
 rather than vanishing from history.
@@ -158,11 +162,15 @@ status `partial_survivorship_gap` when coverage falls below 50%, rather than
 letting it pass silently.
 
 **What this means when reading a backtest result here:** the losers are
-under-represented, so the track record is flattered by an unknown amount. The
-membership data is honest; the price coverage behind it is partial. This is
-stated rather than engineered around because no amount of code fixes a source
-that doesn't have the data: an honestly-labelled limitation beats a silently
-inflated number.
+under-represented, so the track record is flattered by an unknown amount. No
+amount of code fixes a source that doesn't have the data, so the gap is measured
+and stated.
+
+**The published demo snapshot is narrower still.** Its membership table covers
+the members of August 2026 and the changes recorded since. Matched by ticker
+against the [public constituents dataset](https://github.com/fja05680/sp500), it
+has 441 of the 503 members of 31 May 2023, where its backtest starts, and 475 of
+503 for 30 May 2025. Most of the missing names later left the index.
 
 A related data-quality note: adjusted-close history for long-delisted names is
 frequently corrupt — one real example moved from $0.005 to $305.00 in a single
@@ -181,15 +189,15 @@ for the full, honest list of what's explicitly out of scope:
 |---|---|---|
 | Cost | $0, always | Free tier, paywall for the deeper screens/alerts |
 | Ranking methodology | Fully transparent — read the actual scoring source | Proprietary/opaque |
-| Backtesting | Built in: walk-forward, bootstrap-confidence-interval-aware | Not available on free tiers |
-| Portfolio-level guidance | Add/Trim/Hold/Sell + concentration/sector-gap warnings | Watchlists only, no guidance |
-| Data cadence | Batch, refreshed when you ask it to, by design — a research tool, not a ticker tape | Real-time |
+| Backtesting | Built in: walk-forward, with bootstrap confidence intervals | Finviz: paid tier only. TradingView: Pine Script strategies over a limited number of bars |
+| Portfolio-level guidance | Add/Trim/Hold/Sell + concentration/sector-gap warnings | Watchlists and basic portfolio tracking |
+| Data cadence | Batch, refreshed when you ask it to, by design — a research tool, not a ticker tape | Intraday, some quotes delayed |
 | Coverage | US equities & ETFs, S&P 500 universe | Global, much broader |
-| News/sentiment | 3-tier (company/industry/market), scored by a local FinBERT model | Headlines only, no built-in scoring |
+| News/sentiment | 3-tier (company/industry/market), scored by a local FinBERT model | Headlines |
 
-The honest trade: QuantPulse gives up real-time breadth and global coverage
+The honest trade: QuantPulse gives up intraday data and global coverage
 for full transparency, built-in backtesting rigor, and portfolio-specific
-guidance a free screener doesn't offer.
+guidance.
 
 ## Quickstart
 
@@ -228,7 +236,7 @@ uv run python scripts/seed_initial_data.py   # one-time historical backfill (slo
 uv run python scripts/refresh_data.py        # incremental refresh + scoring (also a button in the app)
 ```
 
-The backfill takes a few hours for the full ~1,200-symbol universe and is
+The backfill takes a few hours for the full ~1,300-symbol universe and is
 resumable — it infers progress from the database, so re-running it continues
 rather than starting over. Expect roughly 300 MB.
 
@@ -243,10 +251,10 @@ a checkbox for the last two:
 
 - **Run it after the US close.** Earlier and the day's closing prices and option
   chain simply have not been published yet.
-- **The weekly branch keys off Monday.** Fundamentals, analyst consensus, 13F,
-  forecasts, the backtest, news and sentiment only run then, so tick *Include the
-  weekly steps* to refresh them on any other day. That run takes hours rather
-  than minutes.
+- **The weekly branch runs on the week's first trading day.** Fundamentals,
+  analyst consensus, 13F, forecasts, the backtest, news and sentiment only run
+  then, so tick *Include the weekly steps* to refresh them on any other day. That
+  run takes hours rather than minutes.
 - A refresh is a deliberate no-op on a weekend or holiday unless you tick *Run
   even though the market is closed today*.
 

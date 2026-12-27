@@ -43,7 +43,7 @@ TARGETS = (REQUIREMENTS, APP_REQUIREMENTS)
 # Deliberately absent: torch, transformers, spacy (the nightly job's news and
 # sentiment models -- no page imports them, which `tests/support/
 # render_one_page.py` asserts on every render), and yfinance / feedparser /
-# praw / pyarrow-backed ingestion clients that only the nightly job calls.
+# pyarrow-backed ingestion clients that only the nightly job calls.
 APP_PACKAGES = (
     # UI
     "streamlit",

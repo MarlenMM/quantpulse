@@ -44,8 +44,13 @@ logger = logging.getLogger(__name__)
 
 _SOURCE = "edgar_13f"
 _BULK_URL_TEMPLATE = (
-    "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/{start}-{end}_form13f.zip"
+    "https://www.sec.gov/files/{folder}/data/form-13f-data-sets/{start}-{end}_form13f.zip"
 )
+# SEC publishes windows from June 2026 onward under a different folder and left
+# the earlier files where they were; each file answers at one address only.
+_BULK_FOLDER = "datastandardsinnovation"
+_BULK_FOLDER_BEFORE_JUNE_2026 = "structureddata"
+_BULK_FOLDER_CHANGE = date(2026, 6, 1)
 _MONTH_ABBREVIATIONS = (
     "jan",
     "feb",
@@ -185,7 +190,10 @@ def _format_window_date(d: date) -> str:
 
 def _bulk_zip_url(window: tuple[date, date]) -> str:
     start, end = window
-    return _BULK_URL_TEMPLATE.format(start=_format_window_date(start), end=_format_window_date(end))
+    folder = _BULK_FOLDER if start >= _BULK_FOLDER_CHANGE else _BULK_FOLDER_BEFORE_JUNE_2026
+    return _BULK_URL_TEMPLATE.format(
+        folder=folder, start=_format_window_date(start), end=_format_window_date(end)
+    )
 
 
 def _local_zip_path(window: tuple[date, date]) -> Path:

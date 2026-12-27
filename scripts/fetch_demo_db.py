@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{target} is already here; leaving it alone.")
         return 0
     source = "pinned test" if pinned else "demo"
-    print(f"Downloading the {source} database (~70 MB) to {target}...")
+    print(f"Downloading the {source} database (~150 MB) to {target}...")
     fetch(
         target,
         url=CI_FIXTURE_URL if pinned else RELEASE_URL,

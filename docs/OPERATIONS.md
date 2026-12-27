@@ -19,7 +19,7 @@ is the operational detail.
 ## The demo database is a release asset
 
 > **The demo database is a release asset, not a committed file.** As history
-> accumulates it ranges from ~70 MB to ~140 MB, and forty committed revisions of
+> accumulates it ranges from ~70 MB to ~150 MB, and forty committed revisions of
 > it had previously reached **309 MB of a 317 MB repository** — 97.5%, against
 > 8 MB for every source file, test and document combined. It now lives on the
 > rolling [`demo-data`](https://github.com/MarlenMM/quantpulse/releases/tag/demo-data)
@@ -39,7 +39,7 @@ The React SPA, served as static files, free on public repos, always on, nothing
 to sign into. Pages cannot run Python, so `scripts/build_static_site.py`
 pre-renders the read API instead: it runs the real FastAPI app through
 Starlette's `TestClient` over the published demo database and writes every
-response the client can ask for (525 files, ~29 MB). **The published numbers are
+response the client can ask for (525 files, ~31 MB). **The published numbers are
 the API's own output**, not a second implementation — the same discipline that
 keeps the two front ends agreeing.
 

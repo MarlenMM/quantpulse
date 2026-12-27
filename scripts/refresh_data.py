@@ -1064,7 +1064,7 @@ def _macro_news_tone(today: date) -> tuple[float, date] | None:
     nightly is scoring. But the timeline can stall: the stored tone for
     2026-10-02 and 2026-10-05 was the same -0.8164, and 16-18 Sep repeated one
     value three times. Dating a reading by the run rather than by its point
-    presented a stale number as tonight's (item F).
+    presented a stale number as tonight's.
     """
     tone_df = None
     attempts = 1 + len(_MACRO_TONE_RETRY_WAITS)
@@ -2303,14 +2303,14 @@ def _english_only(articles: pd.DataFrame) -> pd.DataFrame:
     return articles[english].reset_index(drop=True)
 
 
-#: The day tier-2 ingestion began keeping only English GDELT articles (item E).
+#: The day tier-2 ingestion began keeping only English GDELT articles.
 _GDELT_ENGLISH_ONLY_FROM = datetime(2026, 10, 7)
 
 
 def _drop_stored_foreign_gdelt(tier2: pd.DataFrame) -> pd.DataFrame:
     """Drop GDELT rows stored before `_GDELT_ENGLISH_ONLY_FROM` that are not English.
 
-    Item E's leftovers. Rows ingested before the filter stay in the tilt's 21-day
+    Rows ingested before the filter stay in the tilt's 21-day
     window, and nothing stored says their language, so a detector decides:
     measured on 1,232 stored GDELT titles it called 584 English, and a hand-made
     script-and-stopword test leaked Polish, Czech, Slovak, Turkish and Croatian.
