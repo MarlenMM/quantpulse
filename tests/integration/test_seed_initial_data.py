@@ -1,3 +1,4 @@
+import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
@@ -216,6 +217,19 @@ def test_backfill_drops_incomplete_bars_instead_of_aborting(factory: sessionmake
     assert written == 2
     with factory() as session:
         assert len(session.scalars(select(PriceHistory)).all()) == 2
+
+
+def test_deep_price_history_fits_the_default_variable_limit(factory: sessionmaker) -> None:
+    # Forty years of daily bars is about 10,000 rows of eight columns. Debian's
+    # SQLite takes that in one statement; the default limit of 32,766 does not.
+    with factory() as session:
+        driver = session.connection().connection.driver_connection
+        driver.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 32_766)
+        session.add(Ticker(symbol="AAPL", name="AAPL"))
+
+        bars = _price_df("AAPL", "1986-01-01", 10_000)
+        assert seed._upsert_price_history(session, bars) == 10_000
+        assert session.scalar(select(func.count()).select_from(PriceHistory)) == 10_000
 
 
 def test_one_unstorable_symbol_does_not_abort_the_whole_backfill(factory: sessionmaker) -> None:

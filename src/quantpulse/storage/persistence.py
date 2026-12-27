@@ -22,7 +22,7 @@ job's ``rows_updated`` accounting stays uniform.
 
 import hashlib
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import date, datetime, time, timedelta
 from typing import Any, cast
 
@@ -101,6 +101,21 @@ def article_id_for(source_url: str | None, *, fallback: str) -> str:
     return hashlib.sha256(basis.encode("utf-8")).hexdigest()
 
 
+#: SQLite's default cap on bound variables in one statement. Some builds raise it
+#: (Debian and Ubuntu allow 250,000), so an oversized insert can work on one
+#: machine and fail on another.
+_MAX_BOUND_VARIABLES = 32_766
+
+
+def insert_batches(
+    model: type[Any], records: Sequence[dict[str, Any]]
+) -> Iterator[Sequence[dict[str, Any]]]:
+    """`records` in slices small enough for one multi-row INSERT into `model`."""
+    size = _MAX_BOUND_VARIABLES // len(model.__table__.columns)
+    for start in range(0, len(records), size):
+        yield records[start : start + size]
+
+
 def _inserted(session: Session, stmt: Any, offered: int) -> int:
     """Rows an INSERT actually wrote, falling back to `offered` if unreported.
 
@@ -129,10 +144,11 @@ def _append_only(session: Session, model: type[Any], records: Sequence[dict[str,
     declines to report one returns -1; falling back to `len(records)` there
     keeps the old behaviour rather than reporting a bogus negative.
     """
-    if not records:
-        return 0
-    stmt = sqlite_insert(model).values(list(records)).on_conflict_do_nothing()
-    return _inserted(session, stmt, len(records))
+    inserted = 0
+    for batch in insert_batches(model, records):
+        stmt = sqlite_insert(model).values(list(batch)).on_conflict_do_nothing()
+        inserted += _inserted(session, stmt, len(batch))
+    return inserted
 
 
 # --------------------------------------------------------------------------- #
@@ -277,14 +293,15 @@ def upsert_pattern_signals(session: Session, records: Sequence[dict[str, Any]]) 
     Like `_append_only`, this reports the rows actually inserted -- a nightly
     that re-detects last week's double top adds nothing and must say so.
     """
-    if not records:
-        return 0
-    stmt = (
-        sqlite_insert(PatternSignal)
-        .values(list(records))
-        .on_conflict_do_nothing(index_elements=["symbol", "date", "pattern_type"])
-    )
-    return _inserted(session, stmt, len(records))
+    inserted = 0
+    for batch in insert_batches(PatternSignal, records):
+        stmt = (
+            sqlite_insert(PatternSignal)
+            .values(list(batch))
+            .on_conflict_do_nothing(index_elements=["symbol", "date", "pattern_type"])
+        )
+        inserted += _inserted(session, stmt, len(batch))
+    return inserted
 
 
 # --------------------------------------------------------------------------- #

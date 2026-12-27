@@ -1,3 +1,4 @@
+import sqlite3
 from collections.abc import Iterator
 from datetime import date, timedelta
 
@@ -59,6 +60,26 @@ class TestAppendOnly:
 
         stored = session.scalars(select(SentimentScore)).one()
         assert stored.sentiment_score == 0.4  # point-in-time: first write preserved
+
+    def test_large_batch_fits_the_default_variable_limit(self, session: Session) -> None:
+        """Debian's SQLite allows 250,000 bound variables; the default is 32,766."""
+        driver = session.connection().connection.driver_connection
+        assert driver is not None
+        driver.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 32_766)
+        rows = [
+            {
+                "symbol": "AAPL",
+                "date": date(2000, 1, 1) + timedelta(days=day),
+                "source": "tier1_aggregate",
+                "sentiment_score": 0.4,
+                "mention_volume": 3,
+                "total_weight": 2.1,
+            }
+            for day in range(6_000)
+        ]
+
+        assert persistence.upsert_sentiment_scores(session, rows) == 6_000
+        assert persistence.upsert_sentiment_scores(session, rows) == 0
 
     def test_reports_rows_actually_inserted_not_rows_offered(self, session: Session) -> None:
         """A re-run that stores nothing must report nothing.

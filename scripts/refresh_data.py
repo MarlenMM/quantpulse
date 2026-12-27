@@ -716,12 +716,15 @@ def _upsert_price_history(session: Session, df: pd.DataFrame) -> int:
     if clean.empty:
         return 0
     records = clean.to_dict("records")
-    stmt = sqlite_insert(PriceHistory).values(records)
-    stmt = stmt.on_conflict_do_update(
-        index_elements=["symbol", "date"],
-        set_={c: stmt.excluded[c] for c in ("open", "high", "low", "close", "adj_close", "volume")},
-    )
-    session.execute(stmt)
+    for batch in persistence.insert_batches(PriceHistory, records):
+        stmt = sqlite_insert(PriceHistory).values(batch)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["symbol", "date"],
+            set_={
+                c: stmt.excluded[c] for c in ("open", "high", "low", "close", "adj_close", "volume")
+            },
+        )
+        session.execute(stmt)
     return len(records)
 
 
