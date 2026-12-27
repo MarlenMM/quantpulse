@@ -51,7 +51,7 @@ data is labelled rather than hidden.
 ![Backtest / Track Record page: Sharpe and CAGR with 90% bootstrap confidence intervals and benchmark comparison](docs/screenshots/backtest.png)
 
 *Synthetic data, as above. On the published snapshot the strategy trailed its
-equal-weight benchmark: 10.5% a year against 19.6% in the run of 21 December 2026.*
+equal-weight benchmark: 11.1% a year against 20.1% in the run of 27 December 2026.*
 
 ## Architecture
 

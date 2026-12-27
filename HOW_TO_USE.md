@@ -112,9 +112,9 @@ grade them, and a forecast that can never be checked isn't published. If a model
 is ever short of graded windows at a published horizon, its rows sit behind a
 separate "ungraded" disclosure.
 
-**Backtest numbers carry confidence intervals.** The run of 21 December 2026 gave
-a Sharpe of 0.79 with a 90% interval of [0.16, 1.68], which is not the same claim
-as "Sharpe 0.79". If an interval crosses
+**Backtest numbers carry confidence intervals.** The run of 27 December 2026 gave
+a Sharpe of 0.84 with a 90% interval of [0.18, 1.68], which is not the same claim
+as "Sharpe 0.84". If an interval crosses
 zero, the result is not distinguishable from luck. The momentum strategy has so
 far **trailed simply holding the whole universe equal-weight** — and the page
 shows that rather than hiding it.
